@@ -1,0 +1,30 @@
+# DataOps Pipeline Troubleshooting Runbook & Incident Response Guide
+
+## 1. Overview & General Guidance
+This runbook provides operational instructions for data engineers investigating, diagnosing, and resolving data pipeline incidents across all data domains (User Analytics, Finance ETL, ML Feature Stores).
+
+## 2. Severity Definitions
+- **Severity 1 (Critical):** Core production pipeline failure impacting external customers or critical financial reporting. Outage > 2 hours.
+- **Severity 2 (High):** Pipeline failure or SLA delay > 4 hours impacting internal analytics, reporting dashboards, or ML feature stores.
+- **Severity 3 (Medium):** Non-blocking pipeline error, minor latency, or warning with fallback mechanisms active.
+- **Severity 4 (Low):** Minor data quality alert or non-urgent schema deprecation warning.
+
+## 3. Escalation Rules & Guidelines
+- **Undocumented Schema Contract Changes:** A schema-related pipeline failure must be escalated to the source-data owner immediately if the source payload or contract changed without prior documentation or deprecation notice.
+- **SLA Breach Threshold:** If any pipeline misses its designated SLA by more than 4 hours, classify the incident as Severity 2 and send an immediate notification to the owning data domain lead (e.g. data-team-alpha@corp.com or fin-eng@corp.com).
+
+## 4. Source Schema Mismatch & Column Rename Procedure
+When a data pipeline fails due to a missing column or source schema mismatch (such as in `etl-user-events-v2`), data engineers must strictly adhere to the following 6-step procedure:
+
+1. **Compare Source Schemas:** Compare the current source schema of the failed run with the source schema from the last successful run.
+2. **Identify Field Diffs:** Identify all renamed, added, or missing fields (e.g., column `user_id` renamed to `account_id`).
+3. **Verify Downstream Dependencies:** Inspect all downstream transformations, ingestion scripts, SQL queries, and mapping files that reference the original field.
+4. **Apply Semantic Verification:** Update the ingestion mapping or transformation code only after confirming that the new field carries equivalent data semantics and data types.
+5. **Run Schema Validation & Limited Tests:** Execute schema validation checks and a limited sample test run before triggering a full pipeline rerun.
+6. **Escalate Undocumented Changes:** Escalate to the source-data owner if the source contract change was undocumented or unannounced.
+
+## 5. Pre-Rerun Validation Steps
+Before triggering a full pipeline re-execution or backfill:
+- Verify that the ingestion mapping or code patch handles both new and legacy field names (backwards compatibility).
+- Validate database permissions and destination table schemas.
+- Ensure upstream message queues or source files are intact and accessible.
